@@ -34,6 +34,23 @@
   .status{text-align:center;color:#aab3d6;padding:8px}
   footer{text-align:center;color:#7c86ad;padding:26px 16px 40px;font-size:14px;line-height:1.9}
 </style>
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1135112882656338');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1135112882656338&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
 </head>
 <body>
 <header>
@@ -61,7 +78,7 @@
 let all = [], cat = "الكل";
 const grid = document.getElementById("grid"), statusEl = document.getElementById("status"),
       q = document.getElementById("q"), sort = document.getElementById("sort"), chips = document.getElementById("chips");
-function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&","<":"<",">":">",'"':""","'":"'"}[c]))}
 function render(){
   let list = all.filter(p => (cat==="الكل"||p.category===cat) && p.title.toLowerCase().includes(q.value.trim().toLowerCase()));
   const by = {rank:(a,b)=>a.rank-b.rank, priceAsc:(a,b)=>(a.price??1e12)-(b.price??1e12), priceDesc:(a,b)=>(b.price??0)-(a.price??0), rating:(a,b)=>(b.rating??0)-(a.rating??0)};
@@ -74,7 +91,7 @@ function render(){
         <div class="title">${esc(p.title)}</div>
         ${p.rating ? `<div class="meta">⭐ ${p.rating} من 5</div>` : ""}
         ${p.price ? `<div class="price">${p.price.toLocaleString("ar-SA")} ر.س</div>` : ""}
-        <a class="btn" href="${esc(p.url)}" target="_blank" rel="nofollow sponsored noopener">عرض على أمازون</a>
+        <a class="btn" href="${esc(p.url)}" target="_blank" rel="nofollow sponsored noopener" onclick="fbq('track','ViewContent',{content_name:'${esc(p.title)}',content_category:'${esc(p.category)}',value:${p.price||0},currency:'SAR'})">عرض على أمازون</a>
       </div>
     </article>`).join("") || `<p class="status">لا نتائج مطابقة.</p>`;
 }
