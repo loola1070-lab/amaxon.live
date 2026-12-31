@@ -43,7 +43,7 @@ function parseProducts(html, category) {
   for (const chunk of chunks) {
     const asin = (chunk.match(/^([A-Z0-9]{10})"/) || [])[1];
     if (!asin) continue;
-    const img = chunk.match(/(?:data-src|src)="(https:\/\/(?:m\.media-amazon\.com|images-[a-z]+\.ssl-images-amazon\.com)\/images\/I\/[^"]+)"/);
+    const img = chunk.match(/<img[^>]+(?:data-src|src)="(https:\/\/(?:m\.media-amazon\.com|images-[a-z]+\.ssl-images-amazon\.com)\/images\/I\/[^"]+)"/);
     const alt = chunk.match(/<img[^>]+alt="([^"]{8,300})"/);
     const title = decode(alt ? alt[1] : "");
     if (!title || /captcha|robot/i.test(title)) continue;
@@ -65,20 +65,12 @@ function parseProducts(html, category) {
 }
 
 async function fetchCategory(cat) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 7000);
-  try {
-    const url = `https://www.amazon.sa/-/ar/gp/bestsellers/${cat.slug}/`;
-    const res = await fetch(url, { headers: HEADERS, redirect: "follow", signal: controller.signal });
-    if (!res.ok) return [];
-    const html = await res.text();
-    if (/captcha|Enter the characters/i.test(html.slice(0, 5000))) return [];
-    return parseProducts(html, cat.name);
-  } catch (_) {
-    return [];
-  } finally {
-    clearTimeout(timer);
-  }
+  const url = `https://www.amazon.sa/-/ar/gp/bestsellers/${cat.slug}/`;
+  const res = await fetch(url, { headers: HEADERS, redirect: "follow" });
+  if (!res.ok) return [];
+  const html = await res.text();
+  if (/captcha|Enter the characters/i.test(html.slice(0, 5000))) return [];
+  return parseProducts(html, cat.name);
 }
 
 module.exports = async (req, res) => {
