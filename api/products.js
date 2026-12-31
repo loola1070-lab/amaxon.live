@@ -43,7 +43,7 @@ function parseProducts(html, category) {
   for (const chunk of chunks) {
     const asin = (chunk.match(/^([A-Z0-9]{10})"/) || [])[1];
     if (!asin) continue;
-    const img = chunk.match(/<img[^>]+src="(https:\/\/m\.media-amazon\.com\/images\/I\/[^"]+)"/);
+    const img = chunk.match(/(?:data-src|src)="(https:\/\/(?:m\.media-amazon\.com|images-[a-z]+\.ssl-images-amazon\.com)\/images\/I\/[^"]+)"/);
     const alt = chunk.match(/<img[^>]+alt="([^"]{8,300})"/);
     const title = decode(alt ? alt[1] : "");
     if (!title || /captcha|robot/i.test(title)) continue;
@@ -107,3 +107,10 @@ module.exports = async (req, res) => {
     products,
   });
 };
+```[cite: 5]
+
+### طريقة الاستبدال:
+1. افتحي ملف **`api/products.js`** على GitHub واضغطي أيقونة **القلم** (Edit).
+2. حدّدي الكود القديم بالكامل (`Cmd + A`) واحذفيه، ثم الصقي الكود الجديد (`Cmd + V`).
+3. اضغطي **Commit changes** مرتين.
+4. انتظري بضع ثوانٍ حتى ينتهي Vercel من التحديث التلقائي، ثم افتحي الموقع وحدّثيه بالضغط على **Cmd + Shift + R**.
