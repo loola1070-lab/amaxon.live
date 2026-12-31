@@ -65,12 +65,20 @@ function parseProducts(html, category) {
 }
 
 async function fetchCategory(cat) {
-  const url = `https://www.amazon.sa/-/ar/gp/bestsellers/${cat.slug}/`;
-  const res = await fetch(url, { headers: HEADERS, redirect: "follow" });
-  if (!res.ok) return [];
-  const html = await res.text();
-  if (/captcha|Enter the characters/i.test(html.slice(0, 5000))) return [];
-  return parseProducts(html, cat.name);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7000);
+  try {
+    const url = `https://www.amazon.sa/-/ar/gp/bestsellers/${cat.slug}/`;
+    const res = await fetch(url, { headers: HEADERS, redirect: "follow", signal: controller.signal });
+    if (!res.ok) return [];
+    const html = await res.text();
+    if (/captcha|Enter the characters/i.test(html.slice(0, 5000))) return [];
+    return parseProducts(html, cat.name);
+  } catch (_) {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 module.exports = async (req, res) => {
