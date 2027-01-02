@@ -27,6 +27,9 @@
   .noimg{height:200px;display:grid;place-items:center;font-size:52px;background:linear-gradient(135deg,#1b2450,#123b3a)}
   .body{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}
   .rank{color:#5eead4;font-weight:800;font-size:13px}
+  .badge{display:inline-block;background:#0e3a5d;color:#7dd3fc;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+  .badge.hot{background:#4a2b06;color:#fbbf24}
+  #refresh{background:#f59e0b;color:#1a1200;border:0;border-radius:12px;padding:11px 18px;font-weight:800;cursor:pointer}
   .title{font-weight:700;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .meta{color:#aab3d6;font-size:14px}
   .price{font-size:20px;font-weight:800;color:#fbbf24}
@@ -56,11 +59,13 @@ src="https://www.facebook.com/tr?id=1135112882656338&ev=PageView&noscript=1"
 <header>
   <div class="radar" aria-hidden="true"></div>
   <h1>لقطات اليوم</h1>
-  <div class="sub">أكثر منتجات أمازون السعودية مبيعًا، تُرصد وتتحدث تلقائيًا</div>
+  <div class="sub">منتجات أمازون السعودية: وصل حديثًا والأسرع صعودًا والأكثر مبيعًا، تتجدد كل تحديث</div>
   <div class="status" id="status">جارٍ جلب لقطات اليوم…</div>
+  <div class="status" id="version">2027-01-02-v3</div>
 </header>
 <div class="bar">
   <input id="q" type="search" placeholder="ابحث عن منتج…">
+  <button id="refresh" type="button">حدّث الآن</button>
   <select id="sort" aria-label="الترتيب">
     <option value="rank">الأعلى مبيعًا</option>
     <option value="priceAsc">السعر: من الأقل</option>
@@ -78,7 +83,7 @@ src="https://www.facebook.com/tr?id=1135112882656338&ev=PageView&noscript=1"
 let all = [], cat = "الكل";
 const grid = document.getElementById("grid"), statusEl = document.getElementById("status"),
       q = document.getElementById("q"), sort = document.getElementById("sort"), chips = document.getElementById("chips");
-function esc(s) { return String(s ?? ""); }
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function render(){
   let list = all.filter(p => (cat==="الكل"||p.category===cat) && p.title.toLowerCase().includes(q.value.trim().toLowerCase()));
   const by = {rank:(a,b)=>a.rank-b.rank, priceAsc:(a,b)=>(a.price??1e12)-(b.price??1e12), priceDesc:(a,b)=>(b.price??0)-(a.price??0), rating:(a,b)=>(b.rating??0)-(a.rating??0)};
@@ -88,6 +93,7 @@ function render(){
       ${p.image ? `<img loading="lazy" src="${esc(p.image)}" alt="${esc(p.title)}">` : `<div class="noimg">🛍️</div>`}
       <div class="body">
         <div class="rank">#${p.rank} · ${esc(p.category)}</div>
+        ${p.source?`<span class="badge${p.source==="الأسرع صعودًا"?" hot":""}">${esc(p.source)}</span>`:""}
         <div class="title">${esc(p.title)}</div>
         ${p.rating ? `<div class="meta">⭐ ${p.rating} من 5</div>` : ""}
         ${p.price ? `<div class="price">${p.price.toLocaleString("ar-SA")} ر.س</div>` : ""}
@@ -103,15 +109,19 @@ function render(){
     });
   });
 }
-fetch("/api/products").then(r=>r.json()).then(d=>{
+function load(force){ statusEl.textContent="جارٍ جلب منتجات جديدة…";
+fetch("/api/products"+(force?"?refresh=1":"")).then(r=>r.json()).then(d=>{
   all = d.products || [];
   const cats = ["الكل", ...new Set(all.map(p=>p.category))];
   chips.innerHTML = cats.map(c=>`<button class="chip${c===cat?" on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
   chips.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{cat=b.dataset.c;chips.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b));render();});
   const when = new Date(d.updatedAt).toLocaleString("ar-SA",{timeZone:"Asia/Riyadh"});
-  statusEl.textContent = `${d.count} منتجًا · آخر رصد ${when}${d.live?"":" · نسخة احتياطية مؤقتًا"}`;
+  const src = d.bySource ? Object.entries(d.bySource).map(([k,v])=>`${k}: ${v}`).join(" · ") : "";
+  statusEl.textContent = `${d.count} منتجًا${d.version?" · "+d.version:""} · آخر تحديث ${when}${src?" · "+src:""}${d.live?"":" · نسخة احتياطية مؤقتًا"}`;
   render();
-}).catch(()=>{ statusEl.textContent = "تعذّر الجلب الآن، حدّث الصفحة بعد قليل."; });
+}).catch(()=>{ statusEl.textContent = "تعذّر الجلب الآن، حدّث الصفحة بعد قليل."; }); }
+load(false);
+document.getElementById("refresh").onclick=()=>load(true);
 q.oninput = render; sort.onchange = render;
 </script>
 </body>
